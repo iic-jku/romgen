@@ -19,7 +19,7 @@ Inside the container, install the package in a virtual environment that sees the
 ```bash
 python3 -m venv --system-site-packages ~/romgen
 source ~/romgen/bin/activate
-pip install --pre romgen
+pip install romgen
 ```
 
 Describe the ROM in a file `boot_rom.yaml` next to the binary file:

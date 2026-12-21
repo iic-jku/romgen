@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "romgen"
-version = "0.1.0a1"
+version = "0.1.0"
 description = "Mask ROM generator for the IHP SG13 process family"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -31,7 +31,7 @@ romgen-check = "romgen_check.__main__:main"
 include = ["romgen*", "romgen_check*"]
 
 [tool.setuptools.package-data]
-romgen = ["**/*.tcl", "**/*.yaml"]
+romgen = ["**/*.lvs", "**/*.tcl", "**/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
