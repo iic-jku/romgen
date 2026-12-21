@@ -1,0 +1,31 @@
+name: ihp-sg13cmos5l
+stdcell: sg13cmos5l_stdcell
+cell_prefix: sg13cmos5l
+drc_runner: libs.tech/klayout/tech/drc/run_drc.py
+lvs_runner: libs.tech/klayout/tech/lvs/run_lvs.py
+nmos: sg13_lv_nmos
+pmos: sg13_lv_pmos
+layers:
+  activ: [1, 0]
+  gatpoly: [5, 0]
+  cont: [6, 0]
+  metal1: [8, 0]
+  metal1_label: [8, 25]
+  metal1_pin: [8, 2]
+  metal2: [10, 0]
+  metal2_label: [10, 25]
+  metal2_pin: [10, 2]
+  psd: [14, 0]
+  digibnd: [16, 0]
+  via1: [19, 0]
+  nwell: [31, 0]
+  via2: [29, 0]
+  metal3: [30, 0]
+  metal3_label: [30, 25]
+  metal3_pin: [30, 2]
+  via3: [49, 0]
+  metal4: [50, 0]
+  metal4_label: [50, 25]
+  metal4_pin: [50, 2]
+  text: [63, 0]
+  boundary: [189, 4]

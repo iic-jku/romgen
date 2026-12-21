@@ -1,0 +1,5 @@
+name: example_rom
+pdk: ihp-sg13g2
+content: rom.bin
+words: 256
+bits: 8

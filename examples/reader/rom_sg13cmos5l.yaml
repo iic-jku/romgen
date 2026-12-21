@@ -1,0 +1,5 @@
+name: example_rom
+pdk: ihp-sg13cmos5l
+content: rom.bin
+words: 256
+bits: 8

@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: Apache-2.0
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: hpretl/iic-osic-tools:2026.12
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: unit and mutation tests
+            command: python3 -m pytest -q --basetemp=/out/pytest tests/test_config.py tests/test_tech.py tests/test_mutations.py tests/test_views.py tests/test_timing.py
+          - name: sign-off ihp-sg13g2
+            command: python3 -m romgen build tests/ci/rom_g2.yaml -o /out/rom --keep
+          - name: sign-off ihp-sg13cmos5l
+            command: python3 -m romgen build tests/ci/rom_cmos5l.yaml -o /out/rom --keep
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space for the image
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/.ghcup
+      - name: Pull the image
+        run: docker pull -q "$IMAGE"
+      - name: Run
+        env:
+          COMMAND: ${{ matrix.command }}
+        run: |
+          mkdir -m 777 "$RUNNER_TEMP/out"
+          docker run --rm -e PYTHONDONTWRITEBYTECODE=1 \
+            -v "$PWD:/foss/designs/romgen:ro" -v "$RUNNER_TEMP/out:/out" \
+            "$IMAGE" --skip bash -lc "cd /foss/designs/romgen && $COMMAND"
+      - name: Keep the output of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: output-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/out
+          retention-days: 7
