@@ -1,0 +1,31 @@
+# LibreLane configuration of the example, the same for both PDKs.
+DESIGN_NAME: reader
+VERILOG_FILES: [dir::reader.v]
+CLOCK_PORT: clk_i
+CLOCK_PERIOD: 10
+FP_SIZING: absolute
+DIE_AREA: [0, 0, 220, 220]
+VDD_NETS: [VDD]
+GND_NETS: [VSS]
+VERILOG_POWER_DEFINE: USE_POWER_PINS
+# The contacts of the ROM use the 0.05 um enclosure that rule Cnt.c allows inside DigiBnd.
+# The KLayout deck checks that. The Magic deck does not know the exception and reports them.
+RUN_MAGIC_DRC: false
+MACROS:
+  example_rom:
+    gds: [dir::build/gds/example_rom.gds]
+    lef: [dir::build/lef/example_rom.lef]
+    nl: [dir::build/verilog/example_rom_bb.v]
+    spice: [dir::build/spice/example_rom.spice]
+    lib:
+      "*_slow_1p08V_125C": [dir::build/lib/example_rom_slow_1p08V_125C.lib]
+      "*_typ_1p20V_25C": [dir::build/lib/example_rom_typ_1p20V_25C.lib]
+      "*_fast_1p32V_m40C": [dir::build/lib/example_rom_fast_1p32V_m40C.lib]
+    instances:
+      i_rom:
+        location: [80, 70]
+        orientation: N
+PDN_MACRO_CONNECTIONS:
+  - "i_rom VDD VSS VDD VSS"
+pdk::ihp-sg13g2:
+  PDN_CFG: dir::pdn_sg13g2.tcl

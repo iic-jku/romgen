@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "romgen"
+version = "0.1.0"
+description = "Mask ROM generator for the IHP SG13 process family"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+keywords = ["ROM", "ASIC", "EDA", "IHP", "SG13G2", "LibreLane", "OpenROAD"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Electronic Design Automation (EDA)",
+]
+dependencies = ["klayout>=0.30", "numpy>=2.0", "PyYAML>=6.0"]
+
+[project.urls]
+Repository = "https://github.com/iic-jku/romgen"
+
+[project.scripts]
+romgen = "romgen.__main__:main"
+romgen-check = "romgen_check.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["romgen*", "romgen_check*"]
+
+[tool.setuptools.package-data]
+romgen = ["**/*.lvs", "**/*.tcl", "**/*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-p no:cacheprovider"

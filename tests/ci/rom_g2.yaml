@@ -1,0 +1,5 @@
+name: rom_g2
+pdk: ihp-sg13g2
+content: rom_g2.bin
+words: 100
+bits: 5

@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: Apache-2.0
+# Publishes romgen to PyPI when a GitHub release is published. A manual run builds and tests only.
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Compare the release tag with the package version
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          if [ "${TAG#v}" != "$version" ]; then
+            echo "[ERROR] Release tag $TAG does not match version $version in pyproject.toml."
+            exit 1
+          fi
+      - name: Build and check
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check --strict dist/*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  # The wheel is pure Python, one file serves every architecture. klayout, numpy and PyYAML are compiled.
+  test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        python: ["3.12", "3.14"]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - name: Test the installed wheel
+        run: |
+          python -m pip install --only-binary=:all: dist/*.whl pytest
+          # Outside the checkout, so that the installed package is imported.
+          mkdir "$RUNNER_TEMP/t"
+          cp tests/conftest.py tests/test_config.py "$RUNNER_TEMP/t"
+          cd "$RUNNER_TEMP/t"
+          romgen --help
+          romgen-check --help
+          python -c 'from romgen import tech; assert [tech.load(p) for p in tech.available()], "no PDK files in the wheel"'
+          python -m pytest -q test_config.py
+
+  publish:
+    if: github.event_name == 'release'
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/romgen/
+    permissions:
+      id-token: write  # PyPI trusted publishing, no API token is stored
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3

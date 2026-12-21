@@ -1,0 +1,5 @@
+name: rom_cmos5l
+pdk: ihp-sg13cmos5l
+content: rom_cmos5l.bin
+words: 64
+bits: 8
