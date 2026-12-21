@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: Apache-2.0
+# Runs in front of the unmodified LVS deck of the PDK and makes it fast on wide arrays.
+# The devices, their W and L, the connectivity and the comparison rules stay those of the deck.
+
+# MOS extraction with the source and drain cut down to a rim along the gate.
+# KLayout copies the whole diffusion polygon into the terminals of each transistor. A ground strip
+# of the array has over 1000 transistors, so the full polygons take hours. W and L come from the gate
+# edges and do not change. The rim connects to the full diffusion, so the nets do not change either.
+# AS, AD, PS and PD cover the rim only. LVS does not compare them.
+def extract_devices(extractor, layers)
+  gate, diffusion = layers['G'], layers['SD']
+  return super unless gate && diffusion
+  return if gate.is_empty?  # a type the layout does not have
+
+  rim = diffusion.and(gate.sized(0.02))
+  connect(rim, diffusion)
+  super(extractor, layers.merge('SD' => rim, 'tS' => rim, 'tD' => rim))
+end
+
+# Joins the open drains of transistors that agree in type, size, gate, bulk and source.
+# These are the 0 bits of a row. They are interchangeable, and the comparison takes
+# very long to sort them out one by one. Their number still has to match.
+def join_open_drains(netlist)
+  netlist.each_circuit do |circuit|
+    groups = Hash.new { |hash, key| hash[key] = [] }
+    circuit.each_device do |device|
+      type = device.device_class
+      next unless type.is_a?(RBA::DeviceClassMOS4Transistor)
+      ends = %w[S D].map { |t| device.net_for_terminal(t) }
+      open = ends.index { |n| n && n.terminal_count == 1 && n.pin_count == 0 && n.subcircuit_pin_count == 0 }
+      next unless open
+      nets = [ends[1 - open], device.net_for_terminal('G'), device.net_for_terminal('B')]
+      key = [type.name, device.parameter('W'), device.parameter('L')]
+      key += nets.map { |n| n && [n.expanded_name, n.cluster_id] }
+      groups[key] << ends[open]
+    end
+    groups.each_value { |nets| nets.drop(1).each { |n| circuit.join_nets(nets[0], n) } }
+  end
+end
+
+def compare
+  join_open_drains(netlist)
+  join_open_drains(schematic)
+  super
+end

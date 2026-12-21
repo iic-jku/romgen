@@ -16,7 +16,7 @@ def main(argv=None) -> int:
     b.add_argument("-o", "--output", type=Path, help="default: <name> next to the configuration")
     b.add_argument("--no-signoff", action="store_true", help="skip DRC and LVS")
     b.add_argument("--lvs", choices=sorted(verify.LVS), default="klayout",
-                   help="netgen is much faster on wide arrays, default: klayout")
+                   help="klayout-stock is the unchanged PDK runner, slow on wide arrays, default: klayout")
     b.add_argument("--keep", action="store_true", help="keep the work directory")
     args = parser.parse_args(argv)
     try:

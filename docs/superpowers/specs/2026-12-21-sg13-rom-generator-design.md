@@ -172,7 +172,7 @@ docs/            bit map specification, user guide
 
 ### Complete macros
 
-Random content, timing at the slow corner (1.08 V, 125 °C), 0.1 ns input slew and 10 fF load. Every ROM passes DRC (density checks off) and the content check on all views. LVS passes with the KLayout deck except where noted below.
+Random content, timing at the slow corner (1.08 V, 125 °C), 0.1 ns input slew and 10 fF load. Every ROM passes DRC (density checks off) and the content check on all views. LVS passes with the KLayout deck for all of them.
 
 | ROM | Rows x columns | Size | Area | Per bit | Clock to output | Minimum period |
 |---|---|---|---|---|---|---|
@@ -186,7 +186,8 @@ Random content, timing at the slow corner (1.08 V, 125 °C), 0.1 ns input slew a
 | 1000 x 32, `ihp-sg13cmos5l` | 126 x 264 | 173.28 x 136.08 um | 23,580 um² | 0.74 um² | 7.48 ns | 12.33 ns |
 | 8192 x 16, `ihp-sg13g2` | 256 x 544 | 324.96 x 232.68 um | 75,612 um² | 0.58 um² | 9.66 ns | 14.88 ns |
 
-- LVS of the 8192 x 16 ROM passes with Magic and Netgen (148 263 transistors, about one minute). The KLayout deck reported no result within 2 hours, so its verdict on this size is open.
+- LVS of the 8192 x 16 ROM (148 263 transistors) passes with the KLayout deck behind `romgen/fast.lvs` in 70 s, and with Magic and Netgen in about one minute. The unchanged KLayout runner had no result after more than 3 hours.
+- For the seven sizes with a result of the unchanged runner, `fast.lvs` extracts the same number of transistors with the same W and L in every cell. Tests insert layout defects and check that both report a mismatch.
 - The area estimate that selects `mux` picked the smallest real layout for all five sizes tried (64, 256, 512 and 1024 words of 8 bits, 1024 words of 32 bits).
 - The LibreLane example passes on both PDKs with no DRC, LVS, antenna, power grid, slew, capacitance, setup or hold violation. Setup slack is 5.5 ns at a 10 ns clock, hold slack 0.11 ns. The gate-level simulation and the chip GDS both return the content of the input file.
 
@@ -222,7 +223,7 @@ The numbers are the largest delay of the extracted macro relative to the Liberty
 ### Tool notes
 
 - KLayout 0.30.14 sporadically crashes in multi-threaded DRC (signal 11). The check wrapper repeats a crashed run up to twice and logs it. A run with a verdict is never repeated.
-- LVS time grows with the width of the array, because a ground strip is one diffusion shape with many transistors.
+- The unchanged KLayout LVS takes 40 min for 1000 x 32, because a ground strip is one diffusion shape with many transistors and KLayout copies the full shape into the terminals of each one. Every later MOS extraction step reads all copies, also for device types the ROM does not have. The open drains of the 0-bits are interchangeable, which makes the comparison slow as well. `romgen/fast.lvs` avoids all three and needs 11 s.
 - VACASK finds the operating point of the latches with one of several homotopies, depending on the ROM. The runner tries them in a fixed order.
 - Only the minimum density rules fail on a ROM alone. The densities of the array are 34 % `Activ`, 16 % `GatPoly`, 27 % `Metal1`, 24 % `Metal2`, 15 % `Metal3` and 11 % `Metal4` (256 x 8), so no maximum is near. The fill script of the PDK corrects the minimums on the example chips except `M3.j`, where 32 % is reached and 35 % needed. `Metal3` fill inside the macro is not built.
 
@@ -238,11 +239,23 @@ Each milestone ends with a gate, and the next one starts only when it passes.
 6. **LibreLane example.** A small design that reads the whole ROM. Gate: full flow on both PDKs with clean DRC, LVS, antenna, supply connection and timing, then a gate-level simulation that reads back the `.bin`.
 7. **Release.** CI in the IIC-OSIC-TOOLS container, user guide, and a proposal to add the tool to the image.
 
+### Status on 2026-12-22
+
+| Milestone | Status |
+|---|---|
+| 1. Leaf cells | Done |
+| 2. Circuit | Done, margins in the mismatch section |
+| 3. Macro assembly | Done, DRC and LVS pass for all sizes tried, up to 8192 x 16 |
+| 4. Checker | Done |
+| 5. LEF and Liberty | Done, Liberty within 3.4 % of the extracted macro for the three sizes tested |
+| 6. LibreLane example | Done on both PDKs |
+| 7. Release | CI, user guide and image proposal are written. Open: merge into `main`, public repository, release `v0.1.0` on PyPI |
+
 ## Risks
 
 | Risk | Handling |
 |---|---|
-| LVS on a large array is slow or reports the open drains of 0-bits | Hierarchical LVS in deep mode, tested at 64 x 64 before the periphery is built. The CDL contains the 0-bit transistors with an open drain |
+| LVS on a large array is slow or reports the open drains of 0-bits | Hierarchical LVS in deep mode with `romgen/fast.lvs`, tested up to 8192 x 16. The CDL contains the 0-bit transistors with an open drain |
 | Replica timing too tight across mismatch | Monte Carlo in milestone 2, margin set by dummy load on the replica column |
 | Ground strip voltage drop when many bits of a row are 1 | All-ones content is the worst case in simulation, strap spacing is a parameter |
 | No silicon proof | State it in the documentation and place a test macro with a readout counter on the next test chip |

@@ -16,6 +16,7 @@ from pathlib import Path
 
 TIMEOUT = 900  # s, a mismatch can keep the LVS comparison busy for very long
 ATTEMPTS = 3
+FAST = Path(__file__).resolve().parent / "fast.lvs"
 
 
 @dataclass
@@ -29,7 +30,7 @@ def _run(cmd, run_dir: Path, log_name: str):
     run_dir.mkdir(parents=True, exist_ok=True)
     log = run_dir / log_name
     # Own process group: the runner starts KLayout through a shell.
-    proc = subprocess.Popen([sys.executable, *map(str, cmd)], stdout=subprocess.PIPE,
+    proc = subprocess.Popen([*map(str, cmd)], stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True, start_new_session=True)
     try:
         text, code = proc.communicate(timeout=TIMEOUT)[0], proc.returncode
@@ -56,7 +57,7 @@ def _run_retry(cmd, run_dir: Path, log_name: str):
 
 def drc(tech, gds: Path, top: str, run_dir: Path) -> Result:
     code, text, log = _run_retry(
-        [tech.root / tech.drc_runner, f"--path={gds}", f"--topcell={top}",
+        [sys.executable, tech.root / tech.drc_runner, f"--path={gds}", f"--topcell={top}",
          f"--run_dir={run_dir}", "--no_density"], Path(run_dir), "drc.log")
     found = re.search(r"Violated rules are : \{(.*?)\}", text)
     rules = re.findall(r"'([^']+)'", found.group(1)) if found else []
@@ -64,16 +65,33 @@ def drc(tech, gds: Path, top: str, run_dir: Path) -> Result:
 
 
 def lvs(tech, gds: Path, cdl: Path, top: str, run_dir: Path) -> Result:
-    code, text, log = _run_retry(
-        [tech.root / tech.lvs_runner, f"--layout={gds}", f"--netlist={cdl}", f"--topcell={top}",
-         f"--run_dir={run_dir}", "--run_mode=deep", "--disable_tap_extraction"],
-        Path(run_dir), "lvs.log")
+    """The deck of the PDK behind fast.lvs, which removes the parts that grow with the array width."""
+    run_dir = Path(run_dir).resolve()
+    run_dir.mkdir(parents=True, exist_ok=True)
+    deck = run_dir / "deck.lvs"
+    deck.write_text(f"{FAST.read_text(encoding='utf-8')}\n# %include {tech.root / tech.lvs_deck}\n", encoding="utf-8")
+    switches = {"input": Path(gds).resolve(), "schematic": Path(cdl).resolve(), "topcell": top, "run_mode": "deep",
+                "disable_tap_extraction": "true", "report": run_dir / f"{top}.lvsdb", "log": run_dir / f"{top}.log",
+                "target_netlist": run_dir / f"{top}_extracted.cir"}
+    return _klayout_verdict(["klayout", "-b", "-r", deck, *(a for k, v in switches.items() for a in ("-rd", f"{k}={v}"))],
+                            run_dir)
+
+
+def lvs_stock(tech, gds: Path, cdl: Path, top: str, run_dir: Path) -> Result:
+    """The unchanged LVS runner of the PDK. Takes hours on wide arrays."""
+    return _klayout_verdict(
+        [sys.executable, tech.root / tech.lvs_runner, f"--layout={gds}", f"--netlist={cdl}", f"--topcell={top}",
+         f"--run_dir={run_dir}", "--run_mode=deep", "--disable_tap_extraction"], Path(run_dir))
+
+
+def _klayout_verdict(cmd, run_dir: Path) -> Result:
+    code, text, log = _run_retry(cmd, run_dir, "lvs.log")
     match = re.search(r"netlists match", text, re.I) and not re.search(r"don't match|do not match", text, re.I)
     return Result(code == 0 and bool(match), [], log)
 
 
 def lvs_netgen(tech, gds: Path, cdl: Path, top: str, run_dir: Path) -> Result:
-    """Extraction with Magic, comparison with Netgen. Much faster than KLayout on wide arrays."""
+    """Extraction with Magic, comparison with Netgen, independent of the KLayout deck."""
     run_dir = Path(run_dir).resolve()
     run_dir.mkdir(parents=True, exist_ok=True)
     report, log = run_dir / "netgen.out", run_dir / "lvs.log"
@@ -105,4 +123,4 @@ def lvs_netgen(tech, gds: Path, cdl: Path, top: str, run_dir: Path) -> Result:
     return Result(ok, [], log)
 
 
-LVS = {"klayout": lvs, "netgen": lvs_netgen}
+LVS = {"klayout": lvs, "klayout-stock": lvs_stock, "netgen": lvs_netgen}

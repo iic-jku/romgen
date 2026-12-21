@@ -3,6 +3,7 @@ stdcell: sg13g2_stdcell
 cell_prefix: sg13g2
 drc_runner: libs.tech/klayout/tech/drc/run_drc.py
 lvs_runner: libs.tech/klayout/tech/lvs/run_lvs.py
+lvs_deck: libs.tech/klayout/tech/lvs/sg13g2.lvs
 nmos: sg13_lv_nmos
 pmos: sg13_lv_pmos
 layers:

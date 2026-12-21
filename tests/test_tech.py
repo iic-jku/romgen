@@ -12,6 +12,7 @@ def test_both_pdks_load():
 def test_runners_exist(pdk):
     assert (pdk.root / pdk.drc_runner).is_file()
     assert (pdk.root / pdk.lvs_runner).is_file()
+    assert (pdk.root / pdk.lvs_deck).is_file()
 
 
 def test_unknown_pdk():

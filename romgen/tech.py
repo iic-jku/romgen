@@ -17,6 +17,7 @@ class Tech:
     cell_prefix: str
     drc_runner: str
     lvs_runner: str
+    lvs_deck: str
     nmos: str
     pmos: str
     layers: dict

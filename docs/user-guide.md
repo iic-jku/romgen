@@ -32,6 +32,7 @@ Without an installed package, use `python3 -m romgen` from the repository root.
 | `-o <directory>` | Output directory. Default: the macro name, next to the configuration |
 | `--no-signoff` | Skip DRC and LVS. The content check always runs |
 | `--lvs netgen` | LVS with Magic and Netgen instead of the KLayout deck |
+| `--lvs klayout-stock` | LVS with the unchanged KLayout runner of the PDK, slow on wide arrays |
 | `--keep` | Keep the work directory with all tool logs |
 
 | Output | Content |
@@ -44,7 +45,7 @@ Without an installed package, use `python3 -m romgen` from the repository root.
 
 A build that fails a check exits with code 1 and leaves a file `FAILED` in the output directory. Do not use the views of such a build.
 
-KLayout LVS takes 45 min for 1000 words of 32 bits and several hours for 128 kbit, since its time grows with the width of the array. `--lvs netgen` needs about a minute for 128 kbit. It uses the Magic and Netgen files of the PDK, also as an independent second check.
+The default LVS runs the KLayout deck of the PDK behind a short script, `romgen/fast.lvs`. It takes 11 s for 1000 words of 32 bits, where the unchanged runner takes 40 min, and about 70 s for 128 kbit, where the unchanged runner had no result after more than 3 hours. The script changes how the deck gets its result, not what it compares: extraction sees the source and drain only next to the gate, MOS types that the layout does not have are skipped, and the open drains of identical transistors are joined on both sides before the comparison. The areas and perimeters of source and drain in the extracted netlist (`AS`, `AD`, `PS`, `PD`) are therefore not the real ones. LVS does not compare them. `--lvs netgen` uses the Magic and Netgen files of the PDK, as an independent second check.
 
 ## Ports and timing
 
