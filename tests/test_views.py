@@ -57,8 +57,11 @@ def test_build_is_reproducible(macro, tmp_path, monkeypatch):
     from conftest import make_rom
     folder, manifest = macro
     again = make_rom(tmp_path / "a", manifest["pdk"])
+    (again / "out" / "gds").mkdir(parents=True)
+    (again / "out" / "gds" / "older.gds").touch()  # views of another ROM are not part of the manifest
     monkeypatch.chdir(again)
     result = build.build("rom.yaml", "out", signoff=False, corners=("typ_1p20V_25C",), check=False)
+    assert "gds/older.gds" not in result["files"]
     same = [f for f in result["files"] if not f.startswith("librelane")]
     assert {f: result["files"][f] for f in same} == {f: manifest["files"][f] for f in same}
 

@@ -62,7 +62,7 @@ def area(p: Plan) -> float:
 
 def choose(words: int, bits: int, mux: int | None = None) -> Plan:
     if mux is not None:
-        if mux not in MUXES:
+        if type(mux) is not int or mux not in MUXES:
             raise ConfigError(f"mux is {mux!r}, allowed is {', '.join(map(str, MUXES))}")
         return shape(words, bits, mux)
     plans = []

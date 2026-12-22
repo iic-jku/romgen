@@ -36,7 +36,7 @@ def load(path) -> Config:
     path = Path(path)
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError) as err:
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as err:
         raise ConfigError(f"cannot read {path}: {err}") from err
     if not isinstance(data, dict):
         raise ConfigError(f"{path} is not a mapping")
@@ -51,7 +51,7 @@ def load(path) -> Config:
 
 
 def validate(cfg: Config):
-    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", str(cfg.name)):
+    if type(cfg.name) is not str or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", cfg.name):
         raise ConfigError(f"name {cfg.name!r} is not a plain identifier")
     if cfg.pdk not in tech.available():
         raise ConfigError(f"unknown PDK {cfg.pdk!r}, available: {', '.join(tech.available())}")

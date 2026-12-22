@@ -5,11 +5,12 @@ import re
 import shutil
 
 import klayout.db as kdb
+import numpy as np
 import pytest
 
 from conftest import make_rom
 from romgen_check import __main__ as checker
-from romgen_check import layout as check_layout
+from romgen_check import evaluate, layout as check_layout
 from romgen_check import spec
 
 
@@ -91,6 +92,14 @@ def test_extra_contact(copy):
     assert failing(copy) == {GEOMETRY, READ}
 
 
+def test_extra_contact_beside_the_grid(copy):
+    """The chip check has the geometry only."""
+    (x, y), _ = drain(copy, *find(copy, 0))
+    edit_gds(copy, lambda layout, core: core.shapes(layout.layer(6, 0)).insert(kdb.Box(x - 70, y - 80, x + 90, y + 80)))
+    assert GEOMETRY in failing(copy)
+    assert checker.main(["chip", str(copy / "rom.yaml"), str(copy / "out" / "gds" / "rom.gds")]) == 1
+
+
 def test_contact_off_grid(copy):
     center, _ = drain(copy, *find(copy, 1))
 
@@ -134,6 +143,15 @@ def test_cut_wordline_in_gds(copy):
             via.delete()
     edit_gds(copy, change)
     assert failing(copy) == {READ}
+
+
+def test_replica_is_not_a_constant_data_bit():
+    def core(outputs):
+        found = object.__new__(evaluate._Core)
+        found.outputs = {i: np.array(v) for i, v in enumerate(outputs)}
+        return found
+    assert not core([[1, 1], [1, 1]]).replica_missing(1)
+    assert core([[1, 1], [1, 0]]).replica_missing(1)
 
 
 @pytest.mark.parametrize("view, check", [("cdl", "CDL"), ("spice", "SPICE")])

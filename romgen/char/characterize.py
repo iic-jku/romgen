@@ -85,6 +85,8 @@ def constraints(plan, tech, name, work: Path, corner: str) -> dict:
         pin, kind, edge, clk_slew, slew, value = line.split()
         key = (pin, {"max": "setup", "min": "hold"}[kind], edge)
         table = out.setdefault(key, [[0.0] * len(SLEWS) for _ in SLEWS])
+        if abs(float(value)) > 100:  # sta.tcl starts at -1e9
+            raise TimingError(f"no timing path for {pin} {key[1]}, see {log}")
         table[SLEWS.index(float(clk_slew))][SLEWS.index(float(slew))] = float(value)
     if len(out) != 8:
         raise TimingError(f"constraints missing, see {log}")
