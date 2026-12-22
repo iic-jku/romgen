@@ -222,7 +222,7 @@ The numbers are the largest delay of the extracted macro relative to the Liberty
 
 ### Tool notes
 
-- KLayout 0.30.14 sporadically crashes in multi-threaded DRC (signal 11). The check wrapper repeats a crashed run up to twice and logs it. A run with a verdict is never repeated.
+- KLayout 0.30.14 sporadically crashes in multi-threaded DRC (signal 11). The check wrapper repeats a crashed run up to twice, the second time with one thread, and logs it. A run with a verdict is never repeated.
 - The unchanged KLayout LVS takes 40 min for 1000 x 32, because a ground strip is one diffusion shape with many transistors and KLayout copies the full shape into the terminals of each one. Every later MOS extraction step reads all copies, also for device types the ROM does not have. The open drains of the 0-bits are interchangeable, which makes the comparison slow as well. `romgen/fast.lvs` avoids all three and needs 11 s.
 - VACASK finds the operating point of the latches with one of several homotopies, depending on the ROM. The runner tries them in a fixed order.
 - Only the minimum density rules fail on a ROM alone. The densities of the array are 34 % `Activ`, 16 % `GatPoly`, 27 % `Metal1`, 24 % `Metal2`, 15 % `Metal3` and 11 % `Metal4` (256 x 8), so no maximum is near. The fill script of the PDK corrects the minimums on the example chips except `M3.j`, where 32 % is reached and 35 % needed. `Metal3` fill inside the macro is not built.
