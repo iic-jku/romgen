@@ -44,7 +44,7 @@ def test_violation_is_not_repeated(tmp_path, pdk, monkeypatch):
 def test_repeated_crash_is_a_failure(tmp_path, pdk, monkeypatch):
     calls = fake_runs(monkeypatch, [(1, "ERROR: Signal number: 11")] * 3)
     assert not verify.drc(pdk, "a.gds", "t", tmp_path).ok and len(calls) == 3
-    assert ["--density_thr=1" in c for c in calls] == [False, False, True]  # the crash needs several threads
+    assert all("--density_thr=1" in c for c in calls)  # several threads crash or hang
 
 
 def test_netgen_lvs(tmp_path, pdk):
