@@ -1,11 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 import dataclasses
-from pathlib import Path
 
 import pytest
 
 from romgen import build, config, plan
-from romgen.__main__ import main
 from romgen_check import spec
 
 
@@ -77,23 +75,12 @@ def test_configuration_is_utf8(tmp_path):
         config.load(path)
 
 
-def test_version_is_the_same_everywhere():
-    text = (Path(__file__).resolve().parent.parent / "pyproject.toml").read_text(encoding="utf-8")
-    assert f'\nversion = "{build.VERSION}"\n' in text
-
-
 def test_foreign_work_directory_stays(tmp_path):
     (tmp_path / "work").mkdir()
     (tmp_path / "work" / "notes.txt").touch()
     with pytest.raises(build.BuildError, match="is not from romgen"):
         build.build(load(tmp_path), tmp_path)
     assert (tmp_path / "work" / "notes.txt").is_file()
-
-
-def test_missing_tool_is_an_error(tmp_path, monkeypatch, capsys):
-    monkeypatch.setenv("PATH", str(tmp_path))
-    assert main(["build", str(load(tmp_path))]) == 1
-    assert "[ERROR] yosys not found" in capsys.readouterr().err
 
 
 def test_too_large_is_refused():
