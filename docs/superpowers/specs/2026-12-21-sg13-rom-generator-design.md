@@ -249,7 +249,7 @@ Each milestone ends with a gate, and the next one starts only when it passes.
 | 4. Checker | Done |
 | 5. LEF and Liberty | Done, Liberty within 3.4 % of the extracted macro for the three sizes tested |
 | 6. LibreLane example | Done on both PDKs |
-| 7. Release | Done, [`v0.1.0`](https://pypi.org/project/romgen/0.1.0/) is on PyPI. Open: hand in the image proposal |
+| 7. Release | Done, [`romgen`](https://pypi.org/project/romgen/) is on PyPI since `v0.1.0`. The image proposal is [iic-jku/IIC-OSIC-TOOLS#562](https://github.com/iic-jku/IIC-OSIC-TOOLS/pull/562) |
 
 ## Risks
 

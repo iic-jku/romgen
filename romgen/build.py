@@ -19,7 +19,7 @@ from .layout.core import build_core
 from .pnr import flow
 from .views import lef, liberty, verilog
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 MARKER = ".romgen"    # marks a work directory as one that a build may delete
 
 
