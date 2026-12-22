@@ -46,6 +46,9 @@ def load(config_path) -> Rom:
     words, bits = cfg["words"], cfg["bits"]
     step = -(-bits // 8)
     little = cfg.get("byte_order", "little") == "little"
+    # A file that does not fit is an error here too, the checks below would only see a part of it.
+    if len(raw) > step * words or len(raw) % step:
+        raise ValueError(f"{cfg['content']} has {len(raw)} bytes, the ROM holds {words} words of {step} bytes")
     content = []
     for address in range(words):
         chunk = raw[address * step:(address + 1) * step]
@@ -55,6 +58,8 @@ def load(config_path) -> Rom:
         value = 0
         for byte in reversed(chunk) if little else chunk:
             value = value * 256 + byte
+        if value >= 2 ** bits:
+            raise ValueError(f"word {address} is {value:#x}, wider than {bits} bits")
         content.append(value)
     # The hash covers the shape and the words as little-endian bytes.
     head = json.dumps({"bits": bits, "name": cfg["name"], "pdk": cfg["pdk"], "words": words})

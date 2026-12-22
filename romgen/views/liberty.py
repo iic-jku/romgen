@@ -134,14 +134,8 @@ library ({name}_{r.corner}) {{
       direction : input;
       capacitance : {address:.6f};
       {supply}
-      memory_read () {{
-        address : A_ADDR;
-      }}
 {constraint('A_ADDR', 6)}
-    }}""".replace("""      memory_read () {
-        address : A_ADDR;
-      }
-""", ""))
+    }}""")
     a(f"""    bus (A_DOUT) {{
       bus_type : t_A_DOUT;
       direction : output;
