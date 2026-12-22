@@ -109,7 +109,8 @@ def read_all(netlist, rom, prefix):
             errors.append(f"{net} is not driven")
             continue
         data += value[net].astype(object) * (1 << bit)
-    if core.replica_missing(value):
+    constant = sum(all(rom.value(a) >> bit & 1 for a in range(count)) for bit in range(rom.bits))
+    if core.replica_missing(constant):
         errors.append("the replica does not end every read")
     return [int(d) for d in data], errors
 
@@ -167,5 +168,6 @@ class _Core:
         self.outputs = out
         return out
 
-    def replica_missing(self, value):
-        return not any(v.all() for v in self.outputs.values())
+    def replica_missing(self, constant):
+        """constant is the number of data bits that are 1 at every address, like the replica."""
+        return sum(bool(v.all()) for v in self.outputs.values()) <= constant

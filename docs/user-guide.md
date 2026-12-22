@@ -1,6 +1,6 @@
 # User guide
 
-All commands run in the IIC-OSIC-TOOLS container. `romgen` needs its KLayout, OpenROAD, OpenSTA, Yosys, VACASK and Icarus Verilog, and the PDKs below `$PDK_ROOT`.
+All commands run in the IIC-OSIC-TOOLS container. `romgen` needs its KLayout, Magic, OpenROAD, OpenSTA, Yosys, VACASK and Icarus Verilog, Netgen for `--lvs netgen`, and the PDKs below `$PDK_ROOT`.
 
 ## Configuration
 
@@ -33,7 +33,7 @@ Without an installed package, use `python3 -m romgen` from the repository root.
 | `--no-signoff` | Skip DRC and LVS. The content check always runs |
 | `--lvs netgen` | LVS with Magic and Netgen instead of the KLayout deck |
 | `--lvs klayout-stock` | LVS with the unchanged KLayout runner of the PDK, slow on wide arrays |
-| `--keep` | Keep the work directory with all tool logs |
+| `--keep` | Keep the directory `work` in the output directory, with all tool logs |
 
 | Output | Content |
 |---|---|

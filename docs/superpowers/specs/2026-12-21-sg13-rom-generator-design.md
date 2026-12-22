@@ -222,7 +222,7 @@ The numbers are the largest delay of the extracted macro relative to the Liberty
 
 ### Tool notes
 
-- KLayout 0.30.14 sporadically crashes in multi-threaded DRC (signal 11). The check wrapper repeats a crashed run up to twice and logs it. A run with a verdict is never repeated.
+- KLayout 0.30.14 sporadically crashes (signal 11) or hangs in multi-threaded DRC, so DRC runs with one thread. The check wrapper repeats a crashed run up to twice and logs it. A run with a verdict is never repeated.
 - The unchanged KLayout LVS takes 40 min for 1000 x 32, because a ground strip is one diffusion shape with many transistors and KLayout copies the full shape into the terminals of each one. Every later MOS extraction step reads all copies, also for device types the ROM does not have. The open drains of the 0-bits are interchangeable, which makes the comparison slow as well. `romgen/fast.lvs` avoids all three and needs 11 s.
 - VACASK finds the operating point of the latches with one of several homotopies, depending on the ROM. The runner tries them in a fixed order.
 - Only the minimum density rules fail on a ROM alone. The densities of the array are 34 % `Activ`, 16 % `GatPoly`, 27 % `Metal1`, 24 % `Metal2`, 15 % `Metal3` and 11 % `Metal4` (256 x 8), so no maximum is near. The fill script of the PDK corrects the minimums on the example chips except `M3.j`, where 32 % is reached and 35 % needed. `Metal3` fill inside the macro is not built.
@@ -249,7 +249,7 @@ Each milestone ends with a gate, and the next one starts only when it passes.
 | 4. Checker | Done |
 | 5. LEF and Liberty | Done, Liberty within 3.4 % of the extracted macro for the three sizes tested |
 | 6. LibreLane example | Done on both PDKs |
-| 7. Release | CI, user guide and image proposal are written. Open: merge into `main`, public repository, release `v0.1.0` on PyPI |
+| 7. Release | Done, [`romgen`](https://pypi.org/project/romgen/) is on PyPI since `v0.1.0`. The image proposal is [iic-jku/IIC-OSIC-TOOLS#562](https://github.com/iic-jku/IIC-OSIC-TOOLS/pull/562) |
 
 ## Risks
 

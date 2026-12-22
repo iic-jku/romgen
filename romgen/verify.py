@@ -44,7 +44,7 @@ def _run(cmd, run_dir: Path, log_name: str):
 def _run_retry(cmd, run_dir: Path, log_name: str):
     """Repeat a run that ended in a KLayout crash. A verdict is never repeated.
 
-    KLayout 0.30.14 sporadically dies with signal 11 in multi-threaded DRC.
+    KLayout 0.30.14 sporadically dies with signal 11, seen in multi-threaded DRC.
     """
     for attempt in range(1, ATTEMPTS + 1):
         code, text, log = _run(cmd, run_dir, log_name)
@@ -56,9 +56,11 @@ def _run_retry(cmd, run_dir: Path, log_name: str):
 
 
 def drc(tech, gds: Path, top: str, run_dir: Path) -> Result:
+    # --density_thr sets the threads of all rules. With more than one, KLayout
+    # 0.30.14 sporadically crashes or hangs in the maximum rules.
     code, text, log = _run_retry(
         [sys.executable, tech.root / tech.drc_runner, f"--path={gds}", f"--topcell={top}",
-         f"--run_dir={run_dir}", "--no_density"], Path(run_dir), "drc.log")
+         f"--run_dir={run_dir}", "--no_density", "--density_thr=1"], Path(run_dir), "drc.log")
     found = re.search(r"Violated rules are : \{(.*?)\}", text)
     rules = re.findall(r"'([^']+)'", found.group(1)) if found else []
     return Result(code == 0 and "Check Passed" in text and not rules, rules, log)

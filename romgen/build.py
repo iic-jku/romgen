@@ -19,7 +19,8 @@ from .layout.core import build_core
 from .pnr import flow
 from .views import lef, liberty, verilog
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
+MARKER = ".romgen"    # marks a work directory as one that a build may delete
 
 
 class BuildError(RuntimeError):
@@ -65,8 +66,11 @@ def build(config_path, out: Path, signoff=True, check=True, corners=tuple(CORNER
     out = Path(out).resolve()  # the tools run in folders of their own
     work = out / "work"
     if work.exists():
+        if not (work / MARKER).is_file():
+            raise BuildError(f"{work} is not from romgen, choose another output directory or remove it")
         shutil.rmtree(work)
     work.mkdir(parents=True)
+    (work / MARKER).touch()
     (out / "FAILED").write_text("The build did not finish or a check failed.\n", encoding="utf-8")
     manifest_path = out / "manifest.json"
     manifest_path.unlink(missing_ok=True)
@@ -126,8 +130,10 @@ def build(config_path, out: Path, signoff=True, check=True, corners=tuple(CORNER
 
 
 def _manifest(cfg, p, digest, placed, results, verdict, out) -> dict:
-    files = sorted(f for f in out.rglob("*") if f.is_file() and f.parent.name in
-                   ("gds", "lef", "lib", "verilog", "cdl", "spice", "librelane") and "work" not in f.parts)
+    # By name: the output directory can hold views of an earlier build with another name.
+    names = [f"{k}/{cfg.name}.{k}" for k in ("cdl", "gds", "lef", "spice")]
+    names += [f"lib/{cfg.name}_{r.corner}.lib" for r in results]
+    names += [f"librelane/{cfg.name}.yaml", f"verilog/{cfg.name}.v", f"verilog/{cfg.name}_bb.v"]
     return {
         "romgen": VERSION, "name": cfg.name, "pdk": cfg.pdk, "content_sha256": digest,
         "words": p.words, "bits": p.bits, "mux": p.mux, "rows": p.rows, "columns": p.cols,
@@ -136,15 +142,16 @@ def _manifest(cfg, p, digest, placed, results, verdict, out) -> dict:
                                  "min_period": round(float(r.min_period), 4)} for r in results},
         "margins_ns": {r.corner: {k: round(float(v), 4) for k, v in r.checks.items()} for r in results},
         "checks": verdict,
-        "files": {str(f.relative_to(out)): hashlib.sha256(f.read_bytes()).hexdigest() for f in files},
+        "files": {f: hashlib.sha256((out / f).read_bytes()).hexdigest() for f in sorted(names)},
     }
 
 
 def _librelane(cfg, results) -> str:
     libs = "\n".join(f"      \"*_{r.corner}\": [dir::{cfg.name}/lib/{cfg.name}_{r.corner}.lib]" for r in results)
     return f"""# LibreLane entries for this macro. Paths assume the build output in {cfg.name}/ next to the
-# configuration. Set the instance name, the location and the supply nets of the chip (VPWR and VGND by default). The supply straps are vertical on
-# Metal4, connect them with the PDN script described in the user guide of romgen.
+# configuration. Set the instance name, the location and the supply nets of the chip (VPWR and
+# VGND by default). The supply straps are vertical on Metal4, connect them with the PDN script
+# described in the user guide of romgen.
 MACROS:
   {cfg.name}:
     gds: [dir::{cfg.name}/gds/{cfg.name}.gds]

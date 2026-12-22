@@ -62,9 +62,10 @@ def check_bits(layout, rom, mux) -> list[str]:
                 errors.append(f"row {row} column {column}: no transistor, found {channel.get(gate)}")
     if not (kdb.Region(pads) - metal).is_empty():
         errors.append("a drain contact is not covered by its bitline")
-    # A contact anywhere else on a drain, dummy rows included, is an error too.
-    columns = {m.contact(0, c)[0] for c in range(m.columns)}
-    extra = [p for p in contacts if p not in seen and p[0] in columns]
+    # A contact anywhere else in a column, dummy rows included, is an error too.
+    # A column is 470 nm wide, the regular contacts of the straps lie outside.
+    columns = [m.contact(0, c)[0] for c in range(m.columns)]
+    extra = [p for p in contacts if p not in seen and any(abs(p[0] - x) < 235 for x in columns)]
     errors += [f"unexpected contact at {x / 1000:.3f}, {y / 1000:.3f}" for x, y in sorted(extra)]
     return errors
 
